@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useMemo } from 'react';
 import 'react-markdown-editor-lite/lib/index.css';
 
 const MdEditor = dynamic(
@@ -10,7 +11,7 @@ const MdEditor = dynamic(
 
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { useEffect, useState } from 'react';
+import { createSimpleCodeRenderer } from '@/utils/markdown';
 
 interface MarkdownEditorProps {
   value: string;
@@ -25,28 +26,27 @@ export default function MarkdownEditor({
   placeholder = '请输入内容...',
   height = '400px',
 }: MarkdownEditorProps) {
+  const simpleCodeRenderer = useMemo(() => createSimpleCodeRenderer(), []);
+
+  const renderHTML = useMemo(() => {
+    return (text: string) => (
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          code: simpleCodeRenderer,
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    );
+  }, [simpleCodeRenderer]);
+
   return (
     <div className="border border-gray-300 rounded-lg overflow-hidden">
       <MdEditor
         value={value}
         style={{ height }}
-        renderHTML={(text) => (
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            components={{
-              code({ node, inline, className, children, ...props }: any) {
-                const match = /language-(\w+)/.exec(className || '');
-                return (
-                  <code className={className} {...props}>
-                    {children}
-                  </code>
-                );
-              },
-            }}
-          >
-            {text}
-          </ReactMarkdown>
-        )}
+        renderHTML={renderHTML}
         onChange={({ text }) => onChange(text)}
         placeholder={placeholder}
       />
